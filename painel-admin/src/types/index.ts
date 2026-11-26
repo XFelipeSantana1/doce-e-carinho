@@ -81,6 +81,7 @@ export interface DetalhePedido extends Pedido {
 
 /** Produto do painel (GET /admin/todos traz tudo, inclusive inativos). */
 export interface ProdutoAdmin {
+  formato_venda?: string | null;
   id: number;
   nome: string;
   descricao: string | null;

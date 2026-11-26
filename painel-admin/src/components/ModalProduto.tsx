@@ -9,6 +9,7 @@ import { CampoImagem } from "./CampoImagem";
 export interface DadosProduto {
   nome: string;
   descricao: string;
+  formato_venda: string;
   preco: number;
   categoria_id: number | null;
   imagem_url: string;
@@ -55,6 +56,7 @@ export function ModalProduto({
 }: PropriedadesModalProduto): JSX.Element {
   const [nome, definirNome] = useState(produto?.nome ?? "");
   const [descricao, definirDescricao] = useState(produto?.descricao ?? "");
+  const [formatoVenda, definirFormatoVenda] = useState(produto?.formato_venda ?? "");
   const [preco, definirPreco] = useState(produto ? String(produto.preco) : "");
   const [categoria, definirCategoria] = useState(
     produto?.categoria_id != null ? String(produto.categoria_id) : "",
@@ -79,6 +81,7 @@ export function ModalProduto({
     aoSalvar({
       nome: nome.trim(),
       descricao: descricao.trim(),
+      formato_venda: formatoVenda.trim(),
       preco: Number(preco),
       categoria_id: categoria === "" ? null : Number(categoria),
       imagem_url: imagem.trim(),
@@ -139,8 +142,20 @@ export function ModalProduto({
             className="rounded-campo border border-textoSuave/80 bg-white px-3 py-2.5 font-corpo text-base text-tinta outline-none transition-colors placeholder:text-textoSuave/60 focus:border-caramelo focus:ring-2 focus:ring-caramelo/40"
           />
         </label>
+        <Entrada
+          id="prod-formato-venda"
+          rotulo="Formato de venda"
+          value={formatoVenda}
+          onChange={(e) => definirFormatoVenda(e.target.value)}
+          maxLength={80}
+          placeholder="Pacote de 100 g, fatia de 120 g ou 1 kg"
+          aria-describedby="prod-formato-ajuda"
+        />
+        <p id="prod-formato-ajuda" className="text-xs text-textoSuave">
+          Informe o que o cliente recebe pelo preço abaixo, incluindo peso ou rendimento quando souber. Cadastre fatia, bolo inteiro e 1 kg como produtos separados se vender nesses formatos.
+        </p>
         <div className="grid grid-cols-2 gap-3">
-          <Entrada id="prod-preco" rotulo="Preço (R$)" type="number" min="0" step="any" value={preco} onChange={(e) => definirPreco(e.target.value)} placeholder="8.50" />
+          <Entrada id="prod-preco" rotulo="Preço por formato (R$)" type="number" required min="0.01" max="99999999.99" step="0.01" value={preco} onChange={(e) => definirPreco(e.target.value)} placeholder="8.50" />
           <label className="flex flex-col gap-1.5 text-sm font-medium text-tinta">
             Categoria
             <select

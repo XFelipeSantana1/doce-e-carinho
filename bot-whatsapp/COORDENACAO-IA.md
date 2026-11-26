@@ -38,7 +38,7 @@ O comando ATENDENTE pausa respostas, conserva a sacola e orienta a deixar a dúv
 | `src/prompt-gemini.mjs` | Instruções e exemplos de interpretação, sem regras financeiras inventadas |
 | `src/loja.mjs` | Horários, orientação sobre área/taxa, prazo, antecedência, personalizações, cancelamentos, retirada e atendimento humano |
 | `.env.local` | `GEMINI_ENABLED`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MAX_PER_MINUTE`, `GEMINI_MAX_PER_DAY` |
-| `src/gemini.mjs` | JSON Schema e validação da saída; timeout de 8 segundos |
+| `src/gemini.mjs` | JSON Schema e validação da saída; timeout padrão de 15 segundos, configurável por `GEMINI_TIMEOUT_MS` (1 a 25 segundos) |
 | `src/atendimento-ia.mjs` | Coordenação, extração local, correções e contexto |
 | `src/checkout.mjs` | Campos obrigatórios, assinatura, revalidação e resumo |
 | `../backend/src/services/entregaService.ts` | Área **efetivamente autorizada**, fórmula de taxa e validade da cotação |
@@ -54,7 +54,7 @@ O pagamento é identificado como **demonstrativo do TCC**, sem cobrança automá
 
 O modelo existente foi mantido: `gemini-3.5-flash-lite`. Nenhuma configuração de faturamento, plano ou serviço foi alterada. Os limites locais existentes (20/minuto e 1.000/dia) são tetos do aplicativo, não promessa de franquia gratuita. O limite real depende do projeto Google, do modelo e de tokens; conferir no AI Studio.
 
-Há uma consulta por interpretação, sem repetição automática. Falha, timeout, JSON inválido ou limite local deixam a sacola intacta e oferecem o próximo passo manual. HTTP 429 ativa pausa compartilhada de 60 segundos; novas mensagens continuam pelo manual. O contador diário local usa UTC; a cota Google pode ter outra janela.
+Pedidos simples com produto e quantidade inequívocos são interpretados localmente, inclusive plurais como “trufas tradicionais”. Textos livres que exigem Gemini usam uma consulta por interpretação, sem repetição automática. Falha, timeout, JSON inválido ou limite local deixam a sacola intacta e oferecem o próximo passo manual. HTTP 429 ativa pausa compartilhada de 60 segundos; novas mensagens continuam pelo manual. O contador diário local usa UTC; a cota Google pode ter outra janela.
 
 A fila de mensagens tem até três tentativas em falhas de processamento; isso não significa repetir uma chamada Gemini ou um envio incerto. Entradas que falham ficam em `confeitaria:<provedor>:entrada:falhas`, no máximo 100, com expiração de 24h desde a última inclusão. Um operador deve verificar antes de reenviar, pois uma ação pode já ter ocorrido. Logs não incluem texto, telefone, chave ou corpo do provedor.
 
@@ -114,3 +114,23 @@ Para teste manual posterior, somente o cliente autorizado em `BOT_TEST_PHONE` po
 - TypeScript do backend compilado e lint dos arquivos de implementação/teste alterados.
 
 Não foi validada conversa com cliente real, o atendimento de uma equipe humana ou o limite gratuito efetivo da conta Google. Modelos podem interpretar errado: o contrato e o código reduzem o risco, mas ambiguidades continuam exigindo esclarecimento. O bot não foi publicado, não houve push e o container ativo não foi substituído por esta tarefa. O `tsx watch` da API que já estava rodando pode recarregar alterações locais automaticamente.
+
+## Correção orientada pelo print da conversa
+
+A reprodução de uma mensagem do print revelou timeout da chamada Gemini em oito segundos. O fallback apagava os números do cardápio e não orientava o cliente com sacola vazia.
+
+- `src/pedido-local.mjs` reconhece pedidos simples pelo catálogo real, sem usar IA: “Quero um amendoim torrado com mel”, “Quero 10 trufas tradicionais” e “Trufas tradicionais 5”. Não interpreta negações ou consultas como inclusão. Ambiguidades exigem esclarecimento.
+- Perguntas como “como faço para escolher o pedido” explicam como pedir; sessões antigas sem opções recebem novamente o cardápio.
+- Falhas e orientações preservam o cardápio exibido; consultas sem números desativam a seleção numérica antiga.
+- Gemini agora possui timeout padrão de 15 segundos (`GEMINI_TIMEOUT_MS`), sem retry, e registra apenas tipo de falha e código HTTP, sem mensagem do cliente, credenciais ou corpo do provedor.
+- `test/conversa-print.test.mjs` adiciona sete testes de regressão, incluindo as frases do print, retomada pelos números, plurais, quantidade ausente, negação, estoque e diagnóstico do timeout.
+
+## Total, linguagem e endereço (novas capturas)
+
+- `src/linguagem.mjs` separa consultas de total, fechamento, adição de produtos, recebimento e pagamento. Abreviações comuns e pequenos erros são tratados para ações locais delimitadas; confirmação e cancelamento não são executados por aproximação.
+- “Quero ver o total” consulta preços pela API e mostra subtotal e taxa conhecida sem coletar nome, alterar a etapa ou registrar pedido. Sem cotação, avisa que a entrega ainda não está incluída. Pedido concluído usa o valor registrado na API, sempre vinculado ao telefone autenticado.
+- “Somente isso” inicia o fechamento; “eu queria adicionar mais produtos” volta ao catálogo e mantém os dados do cliente. O resumo anterior é invalidado quando necessário.
+- Nomes de produtos com erros geram sugestão a confirmar. Ambiguidade mantém as opções e a quantidade pendente; SIM só escolhe quando há uma sugestão única, sem confirmar a compra.
+- `src/endereco.mjs` e `../backend/src/lib/endereco.ts` aplicam a mesma política sintática: rua, número e bairro. Rejeitam 234d3/2eoew2, números negativos ou decimais, trechos vazios e bairro ausente. Aceitam números comuns, um sufixo como 123A e S/N explícito. Não inferem nem corrigem o número digitado. Os mesmos 21 casos de teste são usados nos dois pacotes.
+- O backend também valida antes da cotação demonstrativa e rejeita cotação antiga com número malformado. Sessões antigas precisam corrigir endereço inválido antes de confirmar. Validação sintática não comprova a existência de uma rua ou imóvel; a entrega continua demonstrativa.
+- `test/entendimento.test.mjs` reproduz o roteiro das novas capturas e adiciona 15 testes de total, linguagem, sugestões, correções fora de ordem e endereço. `backend/test/endereco.test.ts` e a integração HTTP cobrem a validação autoritativa.

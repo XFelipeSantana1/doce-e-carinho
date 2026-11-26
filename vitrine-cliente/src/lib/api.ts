@@ -44,6 +44,7 @@ export function normalizarProduto(bruto: ProdutoBruto): Produto {
     id: bruto.id,
     nome: bruto.nome,
     descricao: bruto.descricao ?? "Receita artesanal da casa.",
+    formatoVenda: bruto.formato_venda ?? null,
     preco: Number(bruto.preco) || 0,
     imagemUrl: urlDaImagem(bruto.imagem_url),
     // Sem categoria, `categoria` fica null e lib/secoes joga o produto em

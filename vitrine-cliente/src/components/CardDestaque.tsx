@@ -78,6 +78,7 @@ export function CardDestaque({
           <b className="font-numero text-3xl font-semibold tabular-nums text-carameloForte print:text-tinta">
             {formatarMoeda(produto.preco)}
           </b>
+          <span className="text-sm text-textoSuave">por {produto.formatoVenda ?? "unidade"}</span>
           {!disponivel ? (
             <Estado />
           ) : quantidadeNaSacola === 0 ? (

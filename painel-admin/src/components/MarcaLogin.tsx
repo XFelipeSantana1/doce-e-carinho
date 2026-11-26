@@ -10,7 +10,7 @@ import { MarcaWordmark } from "./MarcaWordmark";
 //
 // No celular o wordmark vira uma faixa no topo, à esquerda, sem foto — o
 // rótulo de página não precisa de paisagem e a foto atrasaria o formulário.
-const FOTO_CONFEITARIA = "/fotos/brigadeiro.jpg";
+const FOTO_CONFEITARIA = "/fotos/bancada-confeitaria.png";
 
 export function MarcaLogin({ compacta = false }: { compacta?: boolean }): JSX.Element {
   return (
@@ -24,20 +24,17 @@ export function MarcaLogin({ compacta = false }: { compacta?: boolean }): JSX.El
     >
       {compacta ? null : (
         <>
-          {/* Foto de fundo: preenche a coluna inteira (object-cover corta
-              pelo centro — confeitarias são horizontais, então recorta bem).
-              alt="" e aria-hidden: é puramente decorativa. */}
+          {/* Foto decorativa que preenche a coluna. */}
           <img
             src={FOTO_CONFEITARIA}
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover object-top"
           />
-          {/* Degradê da cor do papel: opaco na base (legibilidade do lockup),
-              quase transparente no topo (a foto aparece de verdade). */}
+          {/* Degradê concentrado na base para manter a marca legível. */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-areia via-areia/80 to-areia/10"
+            className="absolute inset-0 bg-gradient-to-t from-areia via-areia/80 via-25% to-transparent to-[55%]"
           />
         </>
       )}

@@ -35,13 +35,13 @@ test('cotação usa a rota, confere município e vincula o valor ao telefone', a
   assert.equal(validarCotacao(quote.token,'5515000000000').distancia_metros,6000);
   assert.throws(()=>validarCotacao(quote.token,'5515111111111'));
   assert.throws(()=>validarCotacao(quote.token+'x','5515000000000'));
-  await assert.rejects(()=>cotarEntrega({whatsapp:'5515000000000',cidade:'Sorocaba',endereco:'Rua Exemplo, 123'},fake));
+  await assert.rejects(()=>cotarEntrega({whatsapp:'5515000000000',cidade:'Sorocaba',endereco:'Rua Exemplo, 123, Centro'},fake));
   const wrongCity: typeof fetch = async()=>new Response(JSON.stringify({status:'OK',results:[{formatted_address:'Rua, 1',geometry:{location:{lat:0,lng:0},location_type:'ROOFTOP'},address_components:[{long_name:'Sorocaba',types:['administrative_area_level_2']}]}]}));
-  await assert.rejects(()=>cotarEntrega({whatsapp:'5515000000000',cidade:'Tietê',endereco:'Rua Exemplo, 123'},wrongCity));
+  await assert.rejects(()=>cotarEntrega({whatsapp:'5515000000000',cidade:'Tietê',endereco:'Rua Exemplo, 123, Centro'},wrongCity));
 });
 test('sem chave de mapas não existe cotação inventada nem chamada externa',async()=>{
   delete process.env.GOOGLE_MAPS_API_KEY;
-  await assert.rejects(()=>cotarEntrega({whatsapp:'5515000000000',cidade:'Tietê',endereco:'Rua Exemplo, 123'},async()=>{throw new Error('Não deve consultar');}),/não está habilitado/);
+  await assert.rejects(()=>cotarEntrega({whatsapp:'5515000000000',cidade:'Tietê',endereco:'Rua Exemplo, 123, Centro'},async()=>{throw new Error('Não deve consultar');}),/não está habilitado/);
 });
 test('avisos diferenciam retirada, saída para entrega e conclusão',()=>{
   assert.match(mensagemStatus(1,'pronto','retirada'),/pronto para retirada/);

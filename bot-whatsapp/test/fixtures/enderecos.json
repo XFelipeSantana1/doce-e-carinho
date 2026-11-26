@@ -1,0 +1,23 @@
+[
+  {"endereco":"Rua Exemplo, 123, Centro","valido":true,"numero":"123"},
+  {"endereco":"Rua Exemplo, 123A, Centro","valido":true,"numero":"123A"},
+  {"endereco":"Rua Exemplo, 123-A, Centro","valido":true,"numero":"123-A"},
+  {"endereco":"Avenida Brasil, nº 123, Centro","valido":true,"numero":"123"},
+  {"endereco":"Rua Sete de Setembro, S/N, Centro","valido":true,"numero":"S/N"},
+  {"endereco":"Rua 7 de Setembro, 123, Centro","valido":true,"numero":"123"},
+  {"endereco":"Rua Exemplo 123 Centro","valido":true,"numero":"123"},
+  {"endereco":"Rua Exemplo, 234d3, Centro","valido":false},
+  {"endereco":"Rua Exemplo, 2eoew2, Centro","valido":false},
+  {"endereco":"Rua Exemplo, 2eoew2","valido":false},
+  {"endereco":"Rua Exemplo, 123","valido":false},
+  {"endereco":"Rua Exemplo, abc, Centro","valido":false},
+  {"endereco":"Rua Exemplo, 123ABC, Centro","valido":false},
+  {"endereco":"Rua Exemplo, -123, Centro","valido":false},
+  {"endereco":"Rua Exemplo, 12.3, Centro","valido":false},
+  {"endereco":"Rua Exemplo, 0, Centro","valido":false},
+  {"endereco":"Rua Exemplo,, 123, Centro","valido":false},
+  {"endereco":"Rua 7 de Setembro 123 Centro","valido":false},
+  {"endereco":"123","valido":false},
+  {"endereco":"Rua, 123, Centro","valido":false},
+  {"endereco":"Rua Exemplo, 123, <script>","valido":false}
+]

@@ -19,7 +19,7 @@ interface ItemFicha {
 // Limites espelhados do schema. Sem checar aqui, um nome de 200 caracteres
 // chega ao MySQL e volta como ER_DATA_TOO_LONG: 500 com "erro interno" para o
 // que é problema de formulário.
-const LIMITE = { nome: 120, descricao: 500, imagemUrl: 255 } as const;
+const LIMITE = { nome: 120, descricao: 500, formatoVenda: 80, imagemUrl: 255 } as const;
 
 /** Só o que a consulta precisa para provar que o produto existe. */
 interface LinhaId extends RowDataPacket {
@@ -68,6 +68,7 @@ function erroNosCampos(campos: {
   nome?: unknown;
   preco?: unknown;
   descricao?: unknown;
+  formato_venda?: unknown;
   imagem_url?: unknown;
 }): string | null {
   if (campos.nome !== undefined) {
@@ -80,14 +81,23 @@ function erroNosCampos(campos: {
   }
   if (campos.preco !== undefined && campos.preco !== null) {
     const preco = Number(campos.preco);
-    if (!Number.isFinite(preco) || preco <= 0) {
-      return "Preço deve ser maior que zero.";
+    if (
+      !["number", "string"].includes(typeof campos.preco) ||
+      !Number.isFinite(preco) || preco < 0.01 || preco > 99999999.99 ||
+      Number(preco.toFixed(2)) !== preco
+    ) {
+      return "Informe um preço entre R$ 0,01 e R$ 99.999.999,99 com até duas casas decimais.";
     }
   }
   if (typeof campos.descricao === "string" && campos.descricao.length > LIMITE.descricao) {
     return `A descrição pode ter no máximo ${LIMITE.descricao} caracteres.`;
   }
   if (campos.descricao != null && typeof campos.descricao !== "string") return "Descrição inválida.";
+  if (campos.formato_venda != null && (
+    typeof campos.formato_venda !== "string" ||
+    campos.formato_venda.trim().length > LIMITE.formatoVenda ||
+    /[\r\n]/.test(campos.formato_venda)
+  )) return `Informe o formato de venda em uma linha de até ${LIMITE.formatoVenda} caracteres.`;
   if (campos.imagem_url != null && typeof campos.imagem_url !== "string") return "Caminho da imagem inválido.";
   if (typeof campos.imagem_url === "string" && campos.imagem_url !== "" && !/^((https?:\/\/)|\/uploads\/[a-zA-Z0-9][a-zA-Z0-9._-]*$)/.test(campos.imagem_url)) return "Informe uma foto enviada ao servidor ou uma URL HTTP válida.";
   if (typeof campos.imagem_url === "string" && campos.imagem_url.length > LIMITE.imagemUrl) {
@@ -113,7 +123,7 @@ function respostaFk(err: unknown, res: Response): boolean {
 // GET /api/produtos -> vitrine do cliente (só produtos ativos)
 export async function listarPublico(req: Request, res: Response) {
   const [rows] = await pool.query(
-    `SELECT p.id, p.nome, p.descricao, p.preco, p.imagem_url, c.nome AS categoria,
+    `SELECT p.id, p.nome, p.descricao, p.formato_venda, p.preco, p.imagem_url, c.nome AS categoria,
        COALESCE(capacidade.quantidade_disponivel, 0) AS quantidade_disponivel
      FROM produtos p
      LEFT JOIN categorias c ON c.id = p.categoria_id
@@ -131,7 +141,7 @@ export async function listarPublico(req: Request, res: Response) {
 // O ingrediente que acaba primeiro limita a capacidade de cada produto.
 export async function listarDisponibilidadeBot(_req: Request, res: Response) {
   const [rows] = await pool.query(
-    `SELECT p.id, p.nome, p.preco, c.nome AS categoria,
+    `SELECT p.id, p.nome, p.formato_venda, p.preco, c.nome AS categoria,
        capacidade.quantidade_disponivel
      FROM produtos p
      LEFT JOIN categorias c ON c.id = p.categoria_id
@@ -179,14 +189,14 @@ export async function buscarPorIdAdmin(req: Request, res: Response) {
 }
 
 // POST /api/produtos
-// Body: { nome, descricao, preco, categoria_id, imagem_url,
+// Body: { nome, descricao, formato_venda, preco, categoria_id, imagem_url,
 //         ficha_tecnica: [{ insumo_id, quantidade_necessaria }] }
 export async function criar(req: RequisicaoAutenticada, res: Response) {
-  const { nome, descricao, preco, categoria_id, imagem_url, ficha_tecnica } = req.body;
+  const { nome, descricao, formato_venda, preco, categoria_id, imagem_url, ficha_tecnica } = req.body;
   if (!nome || preco == null) {
     return res.status(400).json({ erro: "Nome e preço são obrigatórios." });
   }
-  const erroDosCampos = erroNosCampos({ nome, preco, descricao, imagem_url });
+  const erroDosCampos = erroNosCampos({ nome, preco, descricao, formato_venda, imagem_url });
   if (erroDosCampos) {
     return res.status(400).json({ erro: erroDosCampos });
   }
@@ -206,9 +216,9 @@ export async function criar(req: RequisicaoAutenticada, res: Response) {
     await conexao.beginTransaction();
 
     const [result] = await conexao.query<ResultSetHeader>(
-      `INSERT INTO produtos (nome, descricao, preco, categoria_id, imagem_url)
-       VALUES (?, ?, ?, ?, ?)`,
-      [nome, descricao || null, preco, categoria_id || null, imagem_url || null]
+      `INSERT INTO produtos (nome, descricao, formato_venda, preco, categoria_id, imagem_url)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [nome, descricao || null, formato_venda?.trim() || null, preco, categoria_id || null, imagem_url || null]
     );
     const produtoId = result.insertId;
 
@@ -236,8 +246,8 @@ export async function criar(req: RequisicaoAutenticada, res: Response) {
 // PUT /api/produtos/:id - atualização parcial dos dados básicos
 export async function atualizar(req: RequisicaoAutenticada, res: Response) {
   const id = Number(req.params.id);
-  const { nome, descricao, preco, categoria_id, imagem_url, ativo, ficha_tecnica } = req.body;
-  const erroDosCampos = erroNosCampos({ nome, preco, descricao, imagem_url });
+  const { nome, descricao, formato_venda, preco, categoria_id, imagem_url, ativo, ficha_tecnica } = req.body;
+  const erroDosCampos = erroNosCampos({ nome, preco, descricao, formato_venda, imagem_url });
   if (erroDosCampos) return res.status(400).json({ erro: erroDosCampos });
   if (ativo !== undefined && typeof ativo !== 'boolean' && ativo !== 0 && ativo !== 1) return res.status(400).json({ erro: "Valor de 'ativo' inválido." });
   if (categoria_id !== undefined && categoria_id !== null && (!Number.isInteger(categoria_id) || categoria_id <= 0)) return res.status(400).json({ erro: 'Categoria inválida.' });
@@ -251,9 +261,11 @@ export async function atualizar(req: RequisicaoAutenticada, res: Response) {
     // Campo omitido mantém o valor; null explícito remove foto/categoria/descrição.
     await conexao.query(`UPDATE produtos SET
       nome = COALESCE(?, nome), preco = COALESCE(?, preco),
-      descricao = IF(?, ?, descricao), categoria_id = IF(?, ?, categoria_id),
+      descricao = IF(?, ?, descricao), formato_venda = IF(?, ?, formato_venda),
+      categoria_id = IF(?, ?, categoria_id),
       imagem_url = IF(?, ?, imagem_url), ativo = COALESCE(?, ativo) WHERE id = ?`,
       [nome ?? null, preco ?? null, descricao !== undefined, descricao || null,
+        formato_venda !== undefined, formato_venda?.trim() || null,
         categoria_id !== undefined, categoria_id ?? null, imagem_url !== undefined, imagem_url || null, ativo ?? null, id]);
     if (ficha_tecnica !== undefined) {
       await conexao.query('DELETE FROM produto_insumo WHERE produto_id = ?', [id]);

@@ -1,14 +1,7 @@
 # Banco do projeto em container.
 #
-# As credenciais NÃO estão neste arquivo: vêm do `.env` da raiz, que é
-# versionado (o repositório é privado e os valores são de desenvolvimento local).
-# O `:?` abaixo faz o Compose PARAR com o nome da variável que falta, em vez de
-# subir com uma senha vazia — e o motivo de não ter um `valor-padrão` aqui é
-# que padrão no compose vira senha escrita junto do código.
-#
-# Para subir do zero: o `.env` já vem no repositório, então basta
-#
-#   docker compose up -d
+# Copie .env.example para .env e preencha as credenciais antes de executar
+# docker compose up -d mysql. O arquivo .env fica fora do Git.
 
 # Nome FIXADO do projeto Compose. Por quê: sem este `name`, o projeto TIRA
 # o nome da PASTA — e quando a pasta subiu de `Confeitaria/` para a raiz, o Compose

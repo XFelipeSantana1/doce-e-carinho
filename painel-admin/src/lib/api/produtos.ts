@@ -10,6 +10,7 @@ export async function listarProdutosAdmin(token: string): Promise<ProdutoAdmin[]
     id: Number(p.id),
     nome: String(p.nome ?? ""),
     descricao: (p.descricao as string | null) ?? null,
+    formato_venda: (p.formato_venda as string | null) ?? null,
     preco: Number(p.preco) || 0,
     categoria_id: p.categoria_id == null ? null : Number(p.categoria_id),
     categoria: (p.categoria as string | null) ?? null,
@@ -30,6 +31,7 @@ export async function obterProdutoAdmin(
       id: Number(dados.id),
       nome: String(dados.nome ?? ""),
       descricao: (dados.descricao as string | null) ?? null,
+      formato_venda: (dados.formato_venda as string | null) ?? null,
       preco: Number(dados.preco) || 0,
       categoria_id: dados.categoria_id == null ? null : Number(dados.categoria_id),
       categoria: null,
@@ -50,6 +52,7 @@ export async function criarProduto(
   dados: {
     nome: string;
     descricao?: string | null;
+    formato_venda?: string | null;
     preco: number;
     categoria_id?: number | null;
     imagem_url?: string | null;
@@ -69,6 +72,7 @@ export async function atualizarProduto(
   dados: {
     nome?: string;
     descricao?: string | null;
+    formato_venda?: string | null;
     preco?: number;
     categoria_id?: number | null;
     imagem_url?: string | null;

@@ -14,6 +14,7 @@ import type { RequisicaoAutenticada } from "../middleware/auth.js";
 interface ProdutoAuditado extends RowDataPacket {
   nome: string;
   descricao: string | null;
+  formato_venda: string | null;
   preco: string;
   ativo: number;
   imagem_url: string | null;
@@ -25,6 +26,7 @@ interface ProdutoAuditado extends RowDataPacket {
 const CAMPOS_AUDITADOS = [
   "nome",
   "descricao",
+  "formato_venda",
   "preco",
   "ativo",
   "imagem_url",
@@ -35,7 +37,7 @@ type CampoAuditado = (typeof CAMPOS_AUDITADOS)[number];
 
 async function lerProduto(id: number): Promise<ProdutoAuditado | null> {
   const [linhas] = await pool.query<ProdutoAuditado[]>(
-    `SELECT p.nome, p.descricao, p.preco, p.ativo, p.imagem_url,
+    `SELECT p.nome, p.descricao, p.formato_venda, p.preco, p.ativo, p.imagem_url,
             c.nome AS categoria_nome
        FROM produtos p
        LEFT JOIN categorias c ON c.id = p.categoria_id
@@ -128,6 +130,7 @@ export async function auditarExclusao(
 const ROTULOS: Record<CampoAuditado, string> = {
   nome: "nome",
   descricao: "descrição",
+  formato_venda: "formato de venda",
   preco: "preço",
   ativo: "visibilidade",
   imagem_url: "foto",

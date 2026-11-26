@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS produtos (
     categoria_id    INT                 NULL,
     nome            VARCHAR(120)        NOT NULL,
     descricao       TEXT,
+    formato_venda   VARCHAR(80)         NULL,
     preco           DECIMAL(10,2)       NOT NULL,
     imagem_url      VARCHAR(255),
     ativo           BOOLEAN             NOT NULL DEFAULT TRUE,

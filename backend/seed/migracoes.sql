@@ -124,3 +124,13 @@ CREATE TABLE IF NOT EXISTS midias (
  sha256 CHAR(64) NOT NULL,
  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+-- Formato correspondente a uma unidade cobrada no catálogo.
+SET @sql_formato_venda = (SELECT IF(
+  EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'produtos' AND column_name = 'formato_venda'),
+  'SELECT 1', 'ALTER TABLE produtos ADD COLUMN formato_venda VARCHAR(80) NULL'
+));
+PREPARE stmt_formato_venda FROM @sql_formato_venda;
+EXECUTE stmt_formato_venda;
+DEALLOCATE PREPARE stmt_formato_venda;

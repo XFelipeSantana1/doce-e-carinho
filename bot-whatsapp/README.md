@@ -8,10 +8,14 @@ dos insumos na mesma transação do pedido.
 
 ## Iniciar neste computador
 
-1. Abra o Docker Desktop e espere o motor iniciar.
-2. Inicie o projeto (banco, API, painel e vitrine) pelo `iniciar-projeto.ps1`
-   na pasta de trabalho TCC.
-3. Na pasta `bot-whatsapp`, execute `./iniciar-bot.ps1`.
+Inicie o MySQL e a API conforme o [README principal](../README.md). Na pasta
+`bot-whatsapp`, preencha `.env.local` a partir de `.env.example` e execute:
+
+```bash
+docker compose --env-file .env.local -f compose.local.yaml up -d --build
+```
+
+No Windows, o script `iniciar-bot.ps1` também inicia o ambiente local.
 
 Serviços: n8n em http://localhost:5678, WAHA em http://localhost:3001/dashboard,
 saúde do atendimento em http://localhost:3002/health.

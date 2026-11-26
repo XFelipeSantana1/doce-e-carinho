@@ -87,7 +87,8 @@ overflow:hidden;
 border-radius:20px}
 .loja-foto-abertura img{height:100%;
 width:100%;
-object-fit:cover}
+object-fit:cover;
+object-position:center top}
 
 .loja-acao{display:inline-flex;
 align-items:center;

@@ -53,7 +53,7 @@ test('fluxo HTTP de pedidos com banco MySQL isolado', async t => {
    const novo=await criar();assert.equal(novo.status,201);const id=novo.body.id;
    const own=await call('/bot/pedidos/'+id+'?whatsapp=5515000000000',undefined,'GET');
    assert.equal(own.status,200);
-   assert.deepEqual(Object.keys(own.body).sort(),['id','status','status_pagamento','tipo_recebimento']);
+   assert.deepEqual(Object.keys(own.body).sort(),['id','status','status_pagamento','tipo_recebimento','valor_total']);
    assert.equal((await call('/bot/pedidos/'+id+'?whatsapp=5515111111111',undefined,'GET')).status,403);
    assert.equal((await call('/bot/pedidos/'+id+'?whatsapp=5515000000000',undefined,'GET',false)).status,401);
    await pool!.query("INSERT INTO clientes (nome,whatsapp) VALUES ('Outro cliente','5515111111111')");
@@ -64,6 +64,12 @@ test('fluxo HTTP de pedidos com banco MySQL isolado', async t => {
   await t.test('rotas exigem autenticação e entrega recusa dinheiro/cartão antes da cotação',async()=>{
    assert.equal((await call('/pedidos',undefined,'GET',false)).status,401);
    for(const forma of ['dinheiro','cartao']) assert.equal((await criar('entrega',forma)).status,400);
+  });
+  await t.test('cotação HTTP recusa números inválidos e aceita número com um sufixo',async()=>{
+   for(const endereco of ['Rua Exemplo, 234d3, Centro','Rua Exemplo, 2eoew2','Rua Exemplo, 123']){
+    const r=await call('/bot/entrega/cotar',{whatsapp:'5515000000000',cidade:'Jumirim',endereco});assert.equal(r.status,400);assert.equal(r.body.token,undefined);
+   }
+   const valido=await call('/bot/entrega/cotar',{whatsapp:'5515000000000',cidade:'Jumirim',endereco:'Rua Exemplo, 123A, Centro'});assert.equal(valido.status,200);assert.ok(valido.body.token);assert.equal(valido.body.taxa_entrega,16.4);
   });
   await t.test('mesma chave não duplica pedido ou baixa e preço divergente é recusado',async()=>{
    const chave=randomUUID();

@@ -20,6 +20,7 @@ export interface ProdutoBruto {
   id: number;
   nome: string;
   descricao: string | null;
+  formato_venda?: string | null;
   preco: string | number;
   imagem_url: string | null;
   // NULL é possível: o produto pode ficar sem categoria, e a vitrine agrupa
@@ -35,6 +36,7 @@ export interface Produto {
   id: number;
   nome: string;
   descricao: string;
+  formatoVenda?: string | null;
   preco: number;
   imagemUrl: string | null;
   categoria: string | null;

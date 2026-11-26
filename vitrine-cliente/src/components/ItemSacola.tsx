@@ -59,7 +59,7 @@ export function ItemSacola({
         {/* Preços em Manrope tabular: os algarismos mudam de largura quando a
             quantidade muda, e o texto "tremeria" a cada toque no +/−. */}
         <span className="font-numero text-xs tabular-nums text-textoSuave">
-          {formatarMoeda(produto.preco)} cada ·{" "}
+          {formatarMoeda(produto.preco)} por {produto.formatoVenda ?? "unidade"} ·{" "}
           <b className="font-semibold text-carameloForte">
             {formatarMoeda(produto.preco * quantidade)}
           </b>

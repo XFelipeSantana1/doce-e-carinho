@@ -2,7 +2,7 @@ import { criarFilaCliente } from './fila-cliente.mjs';
 import http from 'node:http';
 import { timingSafeEqual, randomUUID } from 'node:crypto';
 import { createClient } from 'redis';
-import { responderComIA } from './atendimento-ia.mjs';
+import { responderComIA, retomarEntrada } from './atendimento-ia.mjs';
 import { geminiConfigurado, interpretarGemini, reservarChamadaGemini, MODELO_GEMINI } from './gemini.mjs';
 import { clienteAutorizado, canonical } from './remetente.mjs';
 import { montarMensagemMeta, interpretarEscolha, enviarMeta, FalhaMeta } from './meta.mjs';
@@ -21,6 +21,7 @@ redis.on('error',()=>console.error('Falha de conexão com Redis'));
 await redis.connect();
 const interpretar = geminiConfigurado() ? (texto,state,produtos)=>interpretarGemini(texto,state,produtos,{
   reservar:()=>reservarChamadaGemini(redis),
+  diagnosticar:status=>console.warn('Gemini:',status.tipo,status.http || ''),
   pausar:()=>redis.set('confeitaria:gemini:pausa','1',{EX:60}),
 }) : null;
 const base=process.env.BACKEND_URL || 'http://host.docker.internal:3000/api';
@@ -47,7 +48,7 @@ async function processarMensagem(event, metaMessage = null) {
     if(previous)return {repetida:true}; // Entrega incerta não é reenviada: pode já ter sido aceita pelo provedor.
     const raw=await redis.get(stateKey(chat)),state=raw?JSON.parse(raw):null;
     let input = p.body;
-    let pageResult = null, page = 0;
+    let pageResult = null, page = 0, opcaoExpirada=false;
     if (metaMessage) {
       const age = Date.now() / 1000 - metaMessage.timestamp;
       if (!Number.isFinite(age) || age < -300 || age >= 86400) return {ignorado:true};
@@ -57,8 +58,8 @@ async function processarMensagem(event, metaMessage = null) {
       if (metaMessage.timestamp > last) await redis.set(windowKey, String(metaMessage.timestamp), {EX:86400});
       if (metaMessage.choice) {
         const selected = interpretarEscolha(metaMessage.choice, state?._metaUi);
-        if (!selected) return {ignorado:true, motivo:'opcao_expirada'};
-        if (selected.page !== undefined) { pageResult = state._metaUi.result; page = selected.page; }
+        if (!selected) opcaoExpirada=true;
+        else if (selected.page !== undefined) { pageResult = state._metaUi.result; page = selected.page; }
         else input = selected.text;
       }
     }
@@ -68,11 +69,17 @@ async function processarMensagem(event, metaMessage = null) {
       cotar:body=>api(base+'/bot/entrega/cotar',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':process.env.BOT_API_KEY},body:JSON.stringify(body)}),
       cancelar:id=>api(base+'/bot/pedidos/'+id+'/cancelamento',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':process.env.BOT_API_KEY},body:JSON.stringify({whatsapp:process.env.BOT_TEST_PHONE})}),
       criar:body=>api(base+'/bot/pedidos',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':process.env.BOT_API_KEY},body:JSON.stringify(body)})};
-    const result=pageResult ? {...pageResult, state} : typeof input==='string'&&input.trim() ? await responderComIA(state,input.trim(),services,interpretar) : {state,text:state?.etapa==='humano'?null:'Por enquanto consigo atender por texto. Escreva MENU para começar.'};
+    const result=opcaoExpirada
+      ? retomarEntrada(state,'Essa opção expirou. Responda por texto ou envie CARDÁPIO para ver as opções atuais.')
+      : pageResult ? {...pageResult, state}
+      : typeof input==='string' && input.trim() ? await responderComIA(state,input.trim(),services,interpretar)
+      : retomarEntrada(state,'Por enquanto consigo atender por texto. Escreva sua mensagem para continuar.');
     if (metaMessage && result.text) {
       const uiToken = randomUUID();
       const {state: _state, ...presentation} = result;
-      if (result.state) result.state._metaUi = { token: uiToken, result: presentation };
+      if (result.state && !opcaoExpirada && typeof input==='string' && input.trim()) {
+        result.state._metaUi = { token: uiToken, result: presentation };
+      }
       // Persistir a decisão e a entrega ANTES de tentar enviar. Em timeout, não reenviar às cegas.
       const transaction = redis.multi();
       if (result.state) transaction.set(stateKey(chat),JSON.stringify(result.state),{EX:86400});

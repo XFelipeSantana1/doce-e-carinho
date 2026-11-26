@@ -46,17 +46,17 @@ test('entrega confirma endereço e total antes de registrar o pedido',async()=>{
  assert.equal(state.etapa,'concluido');
 });
 test('mapas indisponíveis permitem retirada sem confirmar entrega ou inventar taxa',async()=>{
- const state={etapa:'complemento',cidade:'Tietê',endereco:'Rua Exemplo, 123',itens:[],tipo:'entrega'};
+ const state={etapa:'complemento',cidade:'Tietê',endereco:'Rua Exemplo, 123, Centro',itens:[],tipo:'entrega'};
  const result=await responder(state,'sem',{telefone:'5515000000000',cotar:async()=>{throw new Error('Sem serviço');}});
  assert.equal(result.state.etapa,'entrega_indisponivel');assert.equal(result.state.cotacao,undefined);
  const retirada=await responder(result.state,'1',{});assert.equal(retirada.state.tipo,'retirada');assert.equal(retirada.state.etapa,'pagamento');
 });
 test('cotação compacta mostra taxa e total sem atribuir distância fictícia ao endereço',async()=>{
-  const state={etapa:'complemento',tipo:'entrega',cidade:'Tietê',endereco:'Rua Exemplo, 123',itens:[{id:3,nome:'Cone',preco:12.5,quantidade:1}]};
+  const state={etapa:'complemento',nome:'Felipe',tipo:'entrega',cidade:'Tietê',endereco:'Rua Exemplo, 123, Centro',itens:[{id:3,nome:'Cone',preco:12.5,quantidade:1}]};
   const services={telefone:'5515000000000',catalogo:async()=>produtos,cotar:async()=>({simulada:true,token:'demo',endereco:'Rua Exemplo, 123, Tietê',distancia_metros:3000,taxa_entrega:9.5})};
   const quote=await responder(state,'sem',services);assert.match(quote.text,/9,50/);assert.doesNotMatch(quote.text,/simulad|demonstra|Google Maps|\bkm\b/i);
   const accepted=await responder(quote.state,'1',services);
-  const summary=await responder(accepted.state,'pix',services);assert.match(summary.text,/Pagamento demonstrativo do TCC/);assert.doesNotMatch(summary.text,/distância|\bkm\b/i);assert.match(summary.text,/22,00/);
+  const summary=await responder(accepted.state,'pix',services);assert.match(summary.text,/Pagamento de teste, sem cobrança automática/);assert.match(summary.text,/Taxa de entrega: R\$\s9,50/);assert.match(summary.text,/Entrega no endereço\*\nRua Exemplo/);assert.doesNotMatch(summary.text,/distância|\bkm\b/i);assert.match(summary.text,/22,00/);
 });
 test('quantidade inválida não adiciona itens e atendimento humano pausa respostas',async()=>{
  const services={catalogo:async()=>produtos};
@@ -69,4 +69,15 @@ test('pedido da vitrine usa preços da API e observações vão para atendimento
  const text='Olá! Quero fazer um pedido\n• 2x Cone brigadeiro gourmet — R$ 0,01\nTotal: R$ 0,01';
  const result=await responder(null,text,services);assert.equal(result.state.itens[0].preco,12.5);
  const custom=await responder(null,text+'\nObs: sem granulado',services);assert.equal(custom.state.etapa,'humano');
+});
+
+test('resumo da retirada identifica local, pagamento e total sem taxa de entrega', async () => {
+  const state = {etapa:'pagamento', tipo:'retirada', nome:'Felipe', itens:[{id:3, nome:produtos[0].nome, preco:12.5, quantidade:2}]};
+  const result = await responder(state, '2', {catalogo: async () => produtos});
+  assert.match(result.text, /\*Itens\*\n• 2x Cone brigadeiro gourmet/);
+  assert.match(result.text, /\*Total: R\$\s25,00\*/);
+  assert.match(result.text, /\*Retirada no local\*/);
+  assert.match(result.text, /\*Nome do pedido:\* Felipe/);
+  assert.match(result.text, /\*Pagamento:\* Cartão/);
+  assert.doesNotMatch(result.text, /Taxa de entrega/);
 });

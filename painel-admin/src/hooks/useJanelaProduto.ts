@@ -71,8 +71,8 @@ export function useJanelaProduto(acoes: AcoesProduto): {
       definirAviso(null);
       void (async () => {
         try {
-          const { ficha } = await acoes.carregarFicha(produto.id);
-          definirJanela({ tipo: "produto", produto, ficha });
+          const { produto: produtoAtual, ficha } = await acoes.carregarFicha(produto.id);
+          definirJanela({ tipo: "produto", produto: produtoAtual, ficha });
         } catch (falha) {
           definirAviso(
             falha instanceof Error ? falha.message : "Não foi possível abrir a edição.",
@@ -101,6 +101,7 @@ export function useJanelaProduto(acoes: AcoesProduto): {
           acoes.criar({
             nome: dados.nome,
             descricao: dados.descricao || undefined,
+            formato_venda: dados.formato_venda || undefined,
             preco: dados.preco,
             categoria_id: dados.categoria_id,
             imagem_url: dados.imagem_url || undefined,
@@ -114,6 +115,7 @@ export function useJanelaProduto(acoes: AcoesProduto): {
         await acoes.atualizar(alvo.id, {
           nome: dados.nome,
           descricao: dados.descricao || null,
+          formato_venda: dados.formato_venda || null,
           preco: dados.preco,
           categoria_id: dados.categoria_id,
           imagem_url: dados.imagem_url || null,

@@ -1,6 +1,6 @@
 import { instrucao } from './prompt-gemini.mjs';
 export const MODELO_GEMINI = 'gemini-3.5-flash-lite';
-const acoes = ['catalogo','buscar_produtos','adicionar_itens','recebimento','pagamento','quantidade','fechar','duvida','consultar_pedido','atendente','desconhecido','corrigir_itens','atualizar_pedido'];
+const acoes = ['catalogo','buscar_produtos','adicionar_itens','recebimento','pagamento','quantidade','fechar','duvida','consultar_pedido','atendente','desconhecido','corrigir_itens','atualizar_pedido','consultar_total','adicionar_mais'];
 const opcoes = ['', 'retirada', 'entrega', 'pix', 'cartao', 'dinheiro'];
 const assuntos = ['', 'pagamento', 'entrega', 'retirada', 'ingredientes', 'prazo', 'ajuda', 'horario', 'antecedencia', 'personalizacoes', 'cancelamento'];
 const schema = { type:'object', additionalProperties:false,
@@ -28,7 +28,7 @@ export function geminiConfigurado(env = process.env) {
   return env.GEMINI_ENABLED === 'true' && Boolean(env.GEMINI_API_KEY?.trim());
 }
 
-export async function interpretarGemini(texto, state, produtos, { env=process.env, fetcher=fetch, reservar=async()=>true, pausar=async()=>{} } = {}) {
+export async function interpretarGemini(texto, state, produtos, { env=process.env, fetcher=fetch, reservar=async()=>true, pausar=async()=>{}, diagnosticar=()=>{} } = {}) {
   if (!geminiConfigurado(env) || texto.length > 600 || produtos.length > 100) return null;
   const model = env.GEMINI_MODEL || MODELO_GEMINI;
   if (!/^gemini-[a-z0-9.-]+$/.test(model)) return null;
@@ -41,21 +41,22 @@ export async function interpretarGemini(texto, state, produtos, { env=process.en
     resumo_recente:(state?.resumoRecente || []).slice(-4),
     catalogo:produtos.map(p=>({id:p.id,nome:p.nome})), mensagem:texto };
   try {
-    if (!await reservar()) return null;
+    if (!await reservar()) {diagnosticar({tipo:'limite_local'});return null;}
     const response=await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},
       body:JSON.stringify({systemInstruction:{parts:[{text:instrucao}]},contents:[{role:'user',parts:[{text:JSON.stringify(contexto)}]}],
         generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:768}}),
-      signal:AbortSignal.timeout(8000),
+      signal:AbortSignal.timeout(/^\d+$/.test(env.GEMINI_TIMEOUT_MS||'') ? Math.max(1000,Math.min(Number(env.GEMINI_TIMEOUT_MS),25000)) : 15000),
     });
-    if (!response.ok) {if(response.status===429)await pausar();return null;}
+    if (!response.ok) {diagnosticar({tipo:'http',http:response.status});if(response.status===429)await pausar();return null;}
     const body=await response.json(), candidate=body.candidates?.[0];
-    if (candidate?.finishReason !== 'STOP') return null;
+    if (candidate?.finishReason !== 'STOP') {diagnosticar({tipo:'saida_incompleta'});return null;}
     const text=candidate.content?.parts?.filter(p=>!p.thought && typeof p.text==='string').map(p=>p.text).join('');
-    if (!text || text.length > 6000) return null;
+    if (!text || text.length > 6000) {diagnosticar({tipo:'saida_vazia_ou_grande'});return null;}
     const intent=JSON.parse(text);
-    return intencaoValida(intent) ? intent : null;
-  } catch { return null; } // Nunca registrar chave, prompt, corpo ou dados do cliente.
+    if(!intencaoValida(intent)){diagnosticar({tipo:'contrato_invalido'});return null;}
+    return intent;
+  } catch (error) {diagnosticar({tipo:error?.name==='TimeoutError'?'timeout':'falha'});return null;} // Nunca registrar chave, prompt, corpo ou dados do cliente.
 }
 
 // Contadores compartilhados entre reinícios; limites são do projeto, não garantia de franquia do Google.

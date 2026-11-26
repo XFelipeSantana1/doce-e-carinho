@@ -21,7 +21,7 @@ export async function consultarViaBot(req: Request, res: Response) {
     return res.status(403).json({ erro: 'Consulta restrita ao cliente de teste.' });
   }
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT p.id,p.status,p.status_pagamento,p.tipo_recebimento
+    `SELECT p.id,p.status,p.status_pagamento,p.tipo_recebimento,p.valor_total
      FROM pedidos p JOIN clientes c ON c.id=p.cliente_id WHERE p.id=? AND c.whatsapp=?`, [id,whatsapp]);
   if (!rows[0]) return res.status(404).json({ erro: 'Pedido não encontrado para este telefone.' });
   return res.json(rows[0]);

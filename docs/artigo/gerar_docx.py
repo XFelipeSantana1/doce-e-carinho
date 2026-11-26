@@ -1,4 +1,4 @@
-"""Exporta o artigo e o prompt locais para DOCX sem dependências externas.
+"""Exporta o artigo local para DOCX sem dependências externas.
 
 O conteúdo acadêmico fica nos arquivos Markdown. O formato é provisório,
 pois não foi fornecido um modelo institucional da ETEC.
@@ -126,7 +126,6 @@ def generate(source, dest, prompt=False):
 
 if __name__=='__main__':
     generate(ROOT/'ARTIGO_ATUALIZADO.md',ROOT/'Artigo_Doce_e_Carinho_Arthur_Felipe_Ismael_1a_versao.docx')
-    generate(ROOT/'PROMPT_REVISAO_ARTIGO_TCC.md',ROOT/'Prompt_revisao_artigo_Doce_e_Carinho.docx',prompt=True)
     article=(ROOT/'ARTIGO_ATUALIZADO.md').read_text()
     for title, end in [('Resumo','Palavras-chave:'),('Abstract','Keywords:')]:
         part=article.split('## '+title+'\n\n',1)[1].split(end,1)[0].strip()

@@ -45,54 +45,54 @@ INSERT INTO insumos (nome, unidade_medida, quantidade_atual, quantidade_minima, 
 -- lista não entra. Foto genérica "comida bonita" engana mais do que
 -- ajuda — a cliente vê brigadeiro na tela e recebe pão de mel.
 -- -----------------------------------------------------------------------------
-INSERT INTO produtos (nome, descricao, preco, categoria_id, imagem_url) VALUES
+INSERT INTO produtos (nome, descricao, preco, categoria_id, imagem_url, formato_venda) VALUES
   -- Cones ---------------------------------------------------------------------
   ('Cone doce tradicional',
    'Massa crocante, recheio de leite condensado e cobertura de granulado.',
-   8.00, 1, NULL),
+   8.00, 1, NULL, 'unidade'),
 
   ('Cone de morango',
    'Recheio de leite condensado com morango fresco e cobertura de chocolate.',
-   10.00, 1, NULL),
+   10.00, 1, NULL, 'unidade'),
 
   ('Cone brigadeiro gourmet',
    'Brigadeiro cremoso de chocolate meio amargo com granulado de pistache.',
-   12.50, 1, NULL),
+   12.50, 1, NULL, 'unidade'),
 
   -- Trufas --------------------------------------------------------------------
   ('Trufa tradicional',
    'Chocolate meio amargo, manteiga e cacau. A mais pedida da casa.',
-   6.50, 2, NULL),
+   6.50, 2, NULL, 'unidade'),
 
   ('Trufa de maracujá',
    'Casca de chocolate branco recheada com geleia de maracujá.',
-   7.00, 2, NULL),
+   7.00, 2, NULL, 'unidade'),
 
   ('Trufa de doce de leite',
    'Recheio de doce de leite argentino com casca de chocolate meio amargo.',
-   7.50, 2, NULL),
+   7.50, 2, NULL, 'unidade'),
 
   -- Pão de mel ----------------------------------------------------------------
   ('Pão de mel tradicional',
    'Massa macia com mel e muito doce de leite. Rende oito pedaços.',
-   14.00, 3, NULL),
+   14.00, 3, NULL, 'bandeja com 8 pedaços'),
 
   ('Pão de mel com amêndoas',
    'O tradicional com lascas de amêndoa torrada por cima.',
-   17.00, 3, NULL),
+   17.00, 3, NULL, 'bandeja com 8 pedaços'),
 
   -- Amendoins -----------------------------------------------------------------
   ('Doce de amêndoa com doce de leite',
    'Amêndoa torrada em calda com doce de leite. Crocante por fora, macio por dentro.',
-   9.00, 4, NULL),
+   9.00, 4, NULL, 'pacote de 60 g'),
 
   ('Amendoim torrado com mel',
    'Amendoim torrado em calda de mel e manteiga. Salgado, para o café.',
-   11.00, 4, NULL),
+   11.00, 4, NULL, 'pacote de 60 g'),
 
   ('Paçoca de amendoim',
    'Massa de amendoim e cana, quebrada em palitos.',
-   5.50, 4, NULL);
+   5.50, 4, NULL, 'pacote de 50 g');
 
 -- Um item fora do ar de propósito: mostra o selo "Oculto" funcionando e dá para
 -- explicar na apresentação que o gestor desliga um produto sem apagá-lo.

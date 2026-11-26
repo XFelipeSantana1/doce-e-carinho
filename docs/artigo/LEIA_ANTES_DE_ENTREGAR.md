@@ -4,8 +4,6 @@
 
 - `Artigo_Doce_e_Carinho_Arthur_Felipe_Ismael_1a_versao.docx`: artigo atualizado para revisão e entrega da primeira versão.
 - `ARTIGO_ATUALIZADO.md`: o mesmo conteúdo em texto editável.
-- `Prompt_revisao_artigo_Doce_e_Carinho.docx`: prompt de revisão em Word. **Não é o artigo a entregar.**
-- `PROMPT_REVISAO_ARTIGO_TCC.md`: cópia editável do prompt.
 - `gerar_docx.py`: exportação reproduzível, usando apenas a biblioteca padrão do Python.
 
 ## O que mudou em relação ao texto enviado

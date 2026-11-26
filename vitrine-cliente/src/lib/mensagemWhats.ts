@@ -38,7 +38,7 @@ export function montarMensagemPedido(
 ): string {
   const linhas = itens.map(
     (item) =>
-      `• ${item.quantidade}x ${item.produto.nome} — ${formatarMoeda(item.produto.preco * item.quantidade)}`,
+      `• ${item.quantidade}x ${item.produto.nome} — ${formatarMoeda(item.produto.preco * item.quantidade)}${item.produto.formatoVenda ? ` (${item.produto.formatoVenda})` : ""}`,
   );
   let mensagem = `Olá! Quero fazer um pedido 🧁\n\n${linhas.join("\n")}\n\nSubtotal dos produtos: ${formatarMoeda(calcularTotal(itens))}`;
   if (nomeCliente.trim() !== "") mensagem += `\nNome: ${nomeCliente.trim()}`;

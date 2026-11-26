@@ -1,3 +1,4 @@
+import { analisarEndereco } from '../lib/endereco.js';
 import jwt from 'jsonwebtoken';
 import type { Request, Response } from 'express';
 const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -16,6 +17,7 @@ export function validarCotacao(token: unknown, telefone: string): CotacaoEntrega
   try {
     if (typeof token !== 'string') throw new Error();
     const dados = jwt.verify(token, process.env.JWT_SECRET as string, { algorithms: ['HS256'], audience: 'cotacao-entrega' }) as CotacaoEntrega;
+    if (!analisarEndereco(dados.endereco,false).valido) throw new Error();
     if (dados.finalidade !== 'entrega' || dados.whatsapp !== telefone || !cidades.includes(dados.cidade) || !dados.endereco || dados.taxa_entrega !== calcularTaxa(dados.distancia_metros)) throw new Error();
     if (dados.simulada && process.env.ENTREGA_MODO !== 'demonstracao') throw new Error();
     return dados;
@@ -26,20 +28,22 @@ export async function cotarEntrega(dados: Record<string, unknown>, fetcher: type
   const cidade = typeof dados.cidade === 'string' ? cidades.find(c => normalizar(c) === normalizar(dados.cidade as string)) : undefined;
   if (!cidade) throw new ErroEntrega('Entregamos somente em Tietê, Jumirim e Cerquilho.', 400);
   if (typeof dados.whatsapp !== 'string' || !/^\d{10,15}$/.test(dados.whatsapp)) throw new ErroEntrega('Telefone inválido.', 400);
-  if (typeof dados.endereco !== 'string' || dados.endereco.trim().length < 8 || dados.endereco.length > 250 || !/\d/.test(dados.endereco)) throw new ErroEntrega('Informe rua, número e bairro para localizar a entrega.', 400);
+  const enderecoConferido=analisarEndereco(dados.endereco);
+  if(!enderecoConferido.valido)throw new ErroEntrega(enderecoConferido.mensagem,400);
+  const endereco=enderecoConferido.endereco;
   if (dados.complemento !== undefined && (typeof dados.complemento !== 'string' || dados.complemento.length > 150)) throw new ErroEntrega('Complemento inválido.', 400);
   if (process.env.ENTREGA_MODO === 'demonstracao') {
     // Exemplos didáticos por cidade. Não são distâncias reais dos endereços.
     const exemplos: Record<string, number> = { 'Tietê': 3000, 'Jumirim': 10000, 'Cerquilho': 18000 };
     const metros = exemplos[cidade];
     const cotacao: CotacaoEntrega = { finalidade: 'entrega', whatsapp: dados.whatsapp, cidade,
-      endereco: `${dados.endereco.trim()}, ${cidade}/SP`, complemento: String(dados.complemento ?? ''),
+      endereco: `${endereco}, ${cidade}/SP`, complemento: String(dados.complemento ?? ''),
       distancia_metros: metros, taxa_entrega: calcularTaxa(metros), simulada: true };
     return { ...cotacao, token: jwt.sign(cotacao, process.env.JWT_SECRET as string, { algorithm: 'HS256', expiresIn: '15m', audience: 'cotacao-entrega' }), validade_minutos: 15, fonte: 'Demonstração — distância de exemplo, sem consulta ao mapa' };
   }
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) throw new ErroEntrega('O cálculo automático de entrega ainda não está habilitado pela loja. Escolha retirada ou fale com um atendente.', 503);
-  const params = new URLSearchParams({ address: `${dados.endereco}, ${cidade}, SP, Brasil`, components: 'country:BR|administrative_area:SP', key, language: 'pt-BR' });
+  const params = new URLSearchParams({ address: `${endereco}, ${cidade}, SP, Brasil`, components: 'country:BR|administrative_area:SP', key, language: 'pt-BR' });
   const geoResponse = await fetcher('https://maps.googleapis.com/maps/api/geocode/json?' + params, { signal: AbortSignal.timeout(12000) });
   if (!geoResponse.ok) throw new ErroEntrega('O serviço de mapas está indisponível. Tente novamente ou fale com um atendente.', 503);
   const geo = await geoResponse.json() as { status: string; results: Geo[] };

@@ -29,6 +29,7 @@ export interface DadosProdutoBasico {
   ficha_tecnica?: ItemFicha[];
   nome?: string;
   descricao?: string | null;
+  formato_venda?: string | null;
   preco?: number;
   categoria_id?: number | null;
   imagem_url?: string | null;
